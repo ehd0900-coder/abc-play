@@ -371,6 +371,44 @@ body.numview .day.done b::after { content: " ★"; color: var(--berry); }
 .nbtn.pop, .stage.fun .choice.pop { background: var(--leaf); color: #fff; opacity: 1; animation: okpop .5s cubic-bezier(.2, .9, .3, 1.5); box-shadow: 0 6px 0 var(--ink), 0 0 20px 8px rgba(180, 228, 149, .95); }
 .choice[disabled], .nbtn[disabled] { cursor: default; }
 .fbmsg { font-family: var(--f-display); font-size: 26px; padding: 0 10px; white-space: nowrap; }
+/* ===== 3판: 칭찬 말풍선, 생각 문제, 세로식, 단어 만들기, 소리 내어 읽기 ===== */
+/* 칭찬: 친구가 말풍선으로 잠깐 말하고 사라진다. 누르는 것을 막지 않는다. */
+.praise { position: absolute; left: 8px; top: 2px; z-index: 6; display: flex; align-items: center; gap: 6px; pointer-events: none; animation: praise 2.4s ease-out forwards; }
+.praise .pal { height: 56px; }
+.praise p { margin: 0; background: #fff; border: 4px solid var(--ink); border-radius: 22px 22px 22px 6px; padding: 5px 16px; font-family: var(--f-display); font-size: 22px; white-space: nowrap; box-shadow: 0 5px 0 var(--ink); max-width: 15em; }
+.praise.strong .pal { height: 60px; }
+.praise.strong p { font-size: 24px; background: linear-gradient(90deg, #ffe07a, #ffb3a6); padding: 6px 18px; }
+@keyframes praise { 0% { transform: translateY(18px) scale(.6); opacity: 0; } 9% { transform: translateY(-4px) scale(1.06); opacity: 1; } 14% { transform: none; } 78% { opacity: 1; transform: none; } 100% { opacity: 0; transform: translateY(-10px); } }
+/* 한 줄 풀이 */
+.why { margin: 0; background: #fff; border: 3px solid var(--ink); border-radius: 16px; padding: 6px 18px; font-family: var(--f-display); font-size: 24px; box-shadow: 0 4px 0 var(--ink); }
+.stage.fun .why { animation: dotin .35s cubic-bezier(.2, .9, .3, 1.4) both; }
+/* 십 막대와 낱개 */
+.rods { display: inline-flex; align-items: flex-end; gap: 5px; flex-wrap: wrap; max-width: 300px; background: rgba(255, 255, 255, .92); border-radius: 12px; padding: 6px 8px; }
+.rod { width: 16px; height: 70px; border: 3px solid var(--ink); border-radius: 5px; background: repeating-linear-gradient(#8fd66a 0 5px, #5d8f3f 5px 7px); }
+.unit { width: 16px; height: 16px; border: 3px solid var(--ink); border-radius: 4px; background: #8fd66a; }
+.rods.sun .rod, .rods.sun .unit { background: var(--sun); }
+.vbar { width: 5px; height: 78px; border-radius: 3px; background: var(--berry); }
+.stage.fun .choice.numc { font-family: var(--f-display); font-size: 58px; }
+/* 세로식 */
+.vert { display: inline-grid; gap: 4px; background: #fff; border: 4px solid var(--ink); border-radius: 22px; padding: 6px 22px 10px; box-shadow: 0 6px 0 var(--ink); font-family: var(--f-display); font-size: 52px; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.vrow { display: grid; grid-template-columns: 50px 62px 62px; justify-items: center; align-items: center; }
+.vrow .vop { font-size: 48px; }
+.vrow .vop .mn { display: inline-block; width: .5em; height: .12em; border-radius: .06em; background: currentColor; vertical-align: middle; }
+.vline { height: 5px; border-radius: 3px; background: var(--ink); margin: 2px 0 4px; }
+.vbox { width: 58px; height: 58px; border: 3px dashed var(--line); border-radius: 12px; display: grid; place-items: center; }
+.vbox.cur { border: 4px solid var(--ink); background: #fff6cf; animation: pulse 1.1s ease-in-out infinite; }
+.vbox.pop { border: 0; background: var(--leaf); color: #fff; }
+.vgo { flex: none; padding: 0 30px; }
+/* 단어 만들기 · 글자 바꾸기 */
+.bw { letter-spacing: .06em; }
+.bw .bl { font-style: normal; color: var(--berry); }
+.bw .arrow { font-family: var(--f-display); font-size: .5em; margin: 0 .3em; vertical-align: middle; -webkit-text-stroke: 0; }
+.swapout { font-weight: 400; color: var(--ink-soft); text-decoration: line-through; text-decoration-thickness: 6px; }
+.swapin { font-weight: 400; display: inline-block; animation: okpop .6s cubic-bezier(.2, .9, .3, 1.5); }
+.aloudw { font-size: min(34vh, 30vw, 240px); }
+.rc.newcat { background: #fffaf0; }
+@media (max-width: 800px) { .praise .pal { height: 50px; } .praise p { font-size: 17px; padding: 4px 12px; } .praise.strong .pal { height: 56px; } .praise.strong p { font-size: 19px; } .why { font-size: 18px; } .vert { font-size: 46px; } .vrow { grid-template-columns: 36px 48px 48px; } .vbox { width: 44px; height: 52px; } .rod { height: 52px; width: 12px; } .unit { width: 12px; height: 12px; } .stage.fun .choice.numc { font-size: 42px; } }
+@media (max-height: 700px) { .rod { height: 54px; } .vert { font-size: 44px; } .vbox { height: 50px; } .why { font-size: 20px; } }
 .qstars { display: flex; gap: 4px; flex-wrap: wrap; justify-content: center; max-width: 520px; background: #fff; border: 4px solid var(--ink); border-radius: 999px; padding: 4px 18px; box-shadow: 0 5px 0 var(--ink); }
 .qstars i { font-style: normal; font-size: 30px; line-height: 1.1; color: #d9d0bd; } .qstars i.on { color: #ffb400; text-shadow: 0 0 8px rgba(255, 210, 91, .9); animation: dotin .4s cubic-bezier(.2, .9, .3, 1.5) both; }
 .qstars i:nth-child(2) { animation-delay: .08s; } .qstars i:nth-child(3) { animation-delay: .16s; } .qstars i:nth-child(4) { animation-delay: .24s; } .qstars i:nth-child(5) { animation-delay: .32s; } .qstars i:nth-child(6) { animation-delay: .4s; } .qstars i:nth-child(7) { animation-delay: .48s; } .qstars i:nth-child(8) { animation-delay: .56s; } .qstars i:nth-child(9) { animation-delay: .64s; } .qstars i:nth-child(n+10) { animation-delay: .72s; }

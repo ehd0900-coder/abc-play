@@ -11,10 +11,18 @@
              sub   빼기 "8 − 3 = ?"            (lo, hi = 큰 수의 범위)
              add   더하기 "4 + 3 = ?"          (lo, hi = 합의 범위)
              ten   10 만들기 "6 + ? = 10"      ※ 9가지뿐이라 n 은 9 이하
+             build 단어 만들기 "_at / ca_ / c_t" (words, kinds: ["first", "last", "vowel"])
+             swap  글자 바꾸기 "cat → hat"     (words: 한 글자만 다른 짝이 있는 단어들)
+       수학  think 생각 문제                   (kinds: ["half", "double", "tens", "place", "blank"], odd: true 면 30·50·70·90 도 반 나누기)
+             vadd / vsub 세로식 두 자리 계산   (받아올림·받아내림 없는 것만 나온다)
+             sub 에 bMin: 5 를 붙이면 빼는 수가 5 이상인 것만(9−6, 8−5)
        공통  review 그 주에 틀린 문제를 다시. 모자라면 그 주 기본 묶음으로 채운다. month: true 면 그 달 전체에서.
      hide: true 를 붙이면 그림을 가리고 "도와줘"를 눌러야 보인다.
    - todo: 문제 말고 그날 할 일. link 는 "EBS"·"CHANT" 또는 주소, act 는 "check"(글자 탐험)·"play"·"num".
+   - aloud: 문제를 다 푼 뒤 부모님과 하는 "소리 내어 읽기". { words, n } 또는 { groups: [묶음…], per }.
+   - bonus: 점검 뒤에 따로 내는 보너스 묶음(점수에 넣지 않는다).
    - L: 그날 영어 놀이터(카드놀이)에 나오는 글자.
+   3판(12/13 배포): 12/14 부터의 날에만 새 유형을 넣었다. 그 앞의 날, 복습일, 12/30 점검 묶음은 그대로다.
    근거: 11/13 글자 탐험(소리 13/26, 모르는 소리 e f h i k l m n o q r w y, 짧은 단어 2/10),
          11/21(한 자리 빼기가 바로 안 됨), 11/25 부모님 답(EBS 는 K, L 까지 봄 · 하루 20문제 · 두 과목 모두 더 어렵게). */
 window.PLAN = (function () {
@@ -27,6 +35,12 @@ window.PLAN = (function () {
   var O = ["dog", "fox", "box", "hot", "pot", "mop"];
   var U = ["sun", "bus", "cup", "bug", "nut", "tub"];
   var ALL = A.concat(E, I, O, U), NEW = "efhiklmnoqrwy";
+  /* 3판: 영어는 날마다 n·l·k·m 첫소리 3문제와 b·d 짝 2문제, 수학은 날마다 생각 문제 4개와 많이 빼기 3개 */
+  var NLKM = { type: "first", letters: "nlkm", n: 3 }, BD = { type: "case", letters: "bd", n: 2 };
+  var BIG = { type: "sub", lo: 7, hi: 10, bMin: 5, n: 3, hide: true };
+  var TH3 = { type: "think", kinds: ["half", "tens", "place"], n: 4 }, TH4 = { type: "think", kinds: ["half", "double", "blank"], odd: true, n: 4 };
+  function build(words, n, vowel) { return { type: "build", kinds: vowel ? ["first", "vowel", "last"] : ["first", "last"], words: words, n: n }; }
+  var SWAP = { type: "swap", words: ALL, n: 2 };
   return {
     id: "2026-12", title: "12월",
     eng: {
@@ -57,26 +71,27 @@ window.PLAN = (function () {
         { name: "3주", goal: "짧은 e, i 단어(bed, pen, pig)를 읽어요.", L: "ebhprstw",
           set: [{ type: "read", words: E.concat(I), n: 10 }, { type: "pick", words: E.concat(I), n: 6 }, { type: "read", words: A, n: 4 }],
           days: [
-            { d: "2026-12-14", todo: [EBS1], set: [{ type: "pick", words: E, n: 8 }, { type: "read", words: A, n: 6 }, { type: "first", letters: NEW, n: 6 }] },
-            { d: "2026-12-15", set: [{ type: "read", words: E, n: 8 }, { type: "pick", words: E, n: 6 }, { type: "case", letters: "bdpq", n: 6 }] },
-            { d: "2026-12-16", todo: [EBS1], set: [{ type: "pick", words: I, n: 5 }, { type: "read", words: E, n: 7 }, { type: "read", words: A, n: 8 }] },
-            { d: "2026-12-17", set: [{ type: "read", words: I, n: 5 }, { type: "pick", words: I, n: 5 }, { type: "read", words: E, n: 5 }, { type: "pick", words: A, n: 5 }] },
-            { d: "2026-12-18", name: "주간 복습", todo: [EBS1], set: [{ type: "review", n: 20 }] }] },
+            { d: "2026-12-14", todo: [EBS1], set: [NLKM, BD, build(E, 4), { type: "pick", words: E, n: 3 }, { type: "read", words: A, n: 5 }, { type: "first", letters: "efhioqrwy", n: 3 }] },
+            { d: "2026-12-15", set: [NLKM, BD, build(E, 4), { type: "read", words: E, n: 7 }, { type: "pick", words: E, n: 2 }, { type: "case", letters: "pq", n: 2 }] },
+            { d: "2026-12-16", todo: [EBS1], set: [NLKM, BD, build(I.concat(E), 4), { type: "pick", words: I, n: 3 }, { type: "read", words: E, n: 4 }, { type: "read", words: A, n: 4 }] },
+            { d: "2026-12-17", set: [NLKM, BD, build(I.concat(E), 4), { type: "read", words: I, n: 4 }, { type: "pick", words: I, n: 2 }, { type: "read", words: E, n: 3 }, { type: "pick", words: A, n: 2 }] },
+            { d: "2026-12-18", name: "주간 복습", todo: [EBS1], set: [{ type: "review", n: 20 }], aloud: { words: E.concat(I), n: 5 } }] },
         { name: "4주", goal: "짧은 o, u 단어(dog, box, sun)를 읽어요.", L: "dfbhpsn",
           set: [{ type: "read", words: O.concat(U), n: 10 }, { type: "pick", words: O.concat(U), n: 6 }, { type: "read", words: E.concat(I), n: 4 }],
           days: [
-            { d: "2026-12-21", todo: [EBS1], set: [{ type: "pick", words: O, n: 6 }, { type: "read", words: A, n: 7 }, { type: "read", words: E, n: 7 }] },
-            { d: "2026-12-22", set: [{ type: "read", words: O, n: 6 }, { type: "pick", words: U, n: 6 }, { type: "read", words: I, n: 5 }, { type: "first", letters: NEW, n: 3 }] },
-            { d: "2026-12-23", todo: [EBS1], set: [{ type: "read", words: U, n: 6 }, { type: "pick", words: O, n: 6 }, { type: "read", words: E.concat(I), n: 6 }, { type: "next", letters: "bcdefghijklmnopqrstuvwxy", n: 2 }] },
-            { d: "2026-12-24", name: "주간 복습", set: [{ type: "review", n: 20 }] }] },
+            { d: "2026-12-21", todo: [EBS1], set: [NLKM, BD, build(O.concat(A), 4, true), SWAP, { type: "pick", words: O, n: 3 }, { type: "read", words: A, n: 3 }, { type: "read", words: E, n: 3 }] },
+            { d: "2026-12-22", set: [NLKM, BD, build(U.concat(O), 4, true), SWAP, { type: "read", words: O, n: 4 }, { type: "pick", words: U, n: 3 }, { type: "read", words: I, n: 2 }] },
+            { d: "2026-12-23", todo: [EBS1], set: [NLKM, BD, build(U.concat(O, E), 6, true), SWAP, { type: "read", words: U, n: 4 }, { type: "pick", words: O, n: 2 }, { type: "read", words: E.concat(I), n: 1 }] },
+            { d: "2026-12-24", name: "주간 복습", set: [{ type: "review", n: 20 }], aloud: { words: O.concat(U), n: 5 } }] },
         { name: "마무리", goal: "한 달 동안 배운 것을 모아서 확인해요.", L: NEW,
           set: [{ type: "read", words: ALL, n: 12 }, { type: "pick", words: ALL, n: 8 }],
           days: [
-            { d: "2026-12-28", todo: [EBS1] },
+            { d: "2026-12-28", todo: [EBS1], set: [NLKM, BD, build(ALL, 4, true), SWAP, { type: "read", words: ALL, n: 7 }, { type: "pick", words: ALL, n: 2 }] },
             { d: "2026-12-29", name: "한 달 복습", set: [{ type: "review", n: 20, month: true }] },
             { d: "2026-12-30", name: "12월 점검", test: true,
               todo: [{ t: "글자 탐험 다시", m: "10분 · “작은 글자 소리”만 하고 나머지는 건너뛰기", act: "check" }],
-              set: [{ type: "first", letters: NEW, n: 8 }, { type: "case", letters: "bdpqgy", n: 6 }, { type: "read", words: ALL, n: 10 }, { type: "pick", words: ALL, n: 6 }] }] }
+              set: [{ type: "first", letters: NEW, n: 8 }, { type: "case", letters: "bdpqgy", n: 6 }, { type: "read", words: ALL, n: 10 }, { type: "pick", words: ALL, n: 6 }],
+              aloud: { groups: [A, E, I, O, U], per: 2 } }] }
       ]
     },
     math: {
@@ -106,25 +121,26 @@ window.PLAN = (function () {
         { name: "3주", goal: "10 만들기 짝을 익히고, 10을 가르고, 10에서 빼요.",
           set: [{ type: "ten", n: 6 }, { type: "split", lo: 10, hi: 10, n: 7 }, { type: "sub", lo: 10, hi: 10, n: 7 }],
           days: [
-            { d: "2026-12-14", set: [{ type: "ten", n: 9 }, { type: "split", lo: 10, hi: 10, n: 7 }, { type: "sub", lo: 8, hi: 9, n: 4, hide: true }] },
-            { d: "2026-12-15", set: [{ type: "ten", n: 9 }, { type: "split", lo: 10, hi: 10, n: 9 }, { type: "add", lo: 8, hi: 10, n: 2 }] },
-            { d: "2026-12-16", set: [{ type: "split", lo: 10, hi: 10, n: 9 }, { type: "sub", lo: 10, hi: 10, n: 9 }, { type: "ten", n: 2 }] },
-            { d: "2026-12-17", set: [{ type: "sub", lo: 10, hi: 10, n: 9 }, { type: "sub", lo: 7, hi: 9, n: 8, hide: true }, { type: "ten", n: 3 }] },
+            { d: "2026-12-14", set: [TH3, BIG, { type: "ten", n: 6 }, { type: "split", lo: 10, hi: 10, n: 5 }, { type: "sub", lo: 8, hi: 9, n: 2, hide: true }] },
+            { d: "2026-12-15", set: [TH3, BIG, { type: "ten", n: 5 }, { type: "split", lo: 10, hi: 10, n: 6 }, { type: "add", lo: 8, hi: 10, n: 2 }] },
+            { d: "2026-12-16", set: [TH3, BIG, { type: "split", lo: 10, hi: 10, n: 5 }, { type: "sub", lo: 10, hi: 10, n: 6 }, { type: "ten", n: 2 }] },
+            { d: "2026-12-17", set: [TH3, BIG, { type: "sub", lo: 10, hi: 10, n: 6 }, { type: "sub", lo: 7, hi: 9, n: 5, hide: true }, { type: "ten", n: 2 }] },
             { d: "2026-12-18", name: "주간 복습", set: [{ type: "review", n: 20 }] }] },
         { name: "4주", goal: "10 이하의 빼기와 더하기를 그림 없이 해요.",
           set: [{ type: "sub", lo: 5, hi: 10, n: 12, hide: true }, { type: "add", lo: 6, hi: 10, n: 8, hide: true }],
           days: [
-            { d: "2026-12-21", set: [{ type: "sub", lo: 10, hi: 10, n: 9, hide: true }, { type: "add", lo: 8, hi: 10, n: 8, hide: true }, { type: "ten", n: 3, hide: true }] },
-            { d: "2026-12-22", set: [{ type: "sub", lo: 7, hi: 10, n: 14, hide: true }, { type: "add", lo: 6, hi: 10, n: 6, hide: true }] },
-            { d: "2026-12-23", set: [{ type: "sub", lo: 5, hi: 10, n: 12, hide: true }, { type: "split", lo: 8, hi: 10, n: 8, hide: true }] },
+            { d: "2026-12-21", set: [TH4, BIG, { type: "vadd", n: 2 }, { type: "vsub", n: 1 }, { type: "sub", lo: 10, hi: 10, n: 5, hide: true }, { type: "add", lo: 8, hi: 10, n: 4, hide: true }, { type: "ten", n: 1, hide: true }] },
+            { d: "2026-12-22", set: [TH4, BIG, { type: "vadd", n: 1 }, { type: "vsub", n: 2 }, { type: "sub", lo: 7, hi: 10, n: 7, hide: true }, { type: "add", lo: 6, hi: 10, n: 3, hide: true }] },
+            { d: "2026-12-23", set: [TH4, BIG, { type: "vadd", n: 2 }, { type: "vsub", n: 1 }, { type: "sub", lo: 5, hi: 10, n: 6, hide: true }, { type: "split", lo: 8, hi: 10, n: 4, hide: true }] },
             { d: "2026-12-24", name: "주간 복습", set: [{ type: "review", n: 20 }] }] },
         { name: "마무리", goal: "한 달 동안 배운 것을 모아서 확인해요.",
           set: [{ type: "sub", lo: 5, hi: 10, n: 12, hide: true }, { type: "add", lo: 6, hi: 10, n: 8, hide: true }],
           days: [
-            "2026-12-28",
+            { d: "2026-12-28", set: [TH4, BIG, { type: "vadd", n: 1 }, { type: "vsub", n: 2 }, { type: "sub", lo: 5, hi: 10, n: 6, hide: true }, { type: "add", lo: 6, hi: 10, n: 4, hide: true }] },
             { d: "2026-12-29", name: "한 달 복습", set: [{ type: "review", n: 20, month: true }] },
             { d: "2026-12-30", name: "12월 점검", test: true,
-              set: [{ type: "split", lo: 7, hi: 10, n: 8 }, { type: "sub", lo: 4, hi: 10, n: 16, hide: true }, { type: "ten", n: 6 }] }] }
+              set: [{ type: "split", lo: 7, hi: 10, n: 8 }, { type: "sub", lo: 4, hi: 10, n: 16, hide: true }, { type: "ten", n: 6 }],
+              bonus: [{ type: "think", kinds: ["half", "double", "tens", "place", "blank"], odd: true, n: 5 }] }] }
       ]
     }
   };
