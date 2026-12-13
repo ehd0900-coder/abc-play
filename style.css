@@ -562,3 +562,38 @@ body.numview .stars { color: #fff; font-size: 26px; -webkit-text-stroke: 5px var
 @media (max-height: 700px) { .games.ng .game { min-height: 20vh; } .games.ng .game .pal { height: 17vh; } .stkbar { margin-top: 10px; } .numfoot { margin-top: 10px; } }
 @media (max-height: 640px) { .center { gap: 8px; padding: 10px; } .say { font-size: 24px; } .eq { font-size: 44px; } .die { width: 88px; height: 88px; padding: 9px; } .die i { width: 16px; height: 16px; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* ---------- EBS 진도 · 열기 시험 · 방학 보너스 (2026-12-13 4판) ---------- */
+.stage { position: relative; }
+.ebsbtns { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.step .txt .note, p.note { display: block; font-size: 14px; color: var(--berry); margin-top: 2px; }
+.step .do.seen, .stage.fun .step .do.seen { background: linear-gradient(#b4e495, #5fae3a); color: var(--ink); animation: none; }
+.step .do.undo, .stage.fun .step .do.undo { background: #fff; color: var(--ink); border: 3px solid var(--ink); animation: none; }
+.ebsline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; font-size: 16px; background: rgba(255, 255, 255, .93); border: 2px dashed var(--line); border-radius: 16px; padding: 8px 12px; }
+.ebsline span { flex: 1; min-width: 12em; } .ebsline a.small { text-decoration: none; color: var(--ink); }
+.ebsask { font-size: 20px; margin: 0 0 6px; } .ebssum { font-size: 18px; margin: 8px 0 12px; }
+.ebsgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin-top: 12px; }
+.ebspick { border: 3px solid var(--ink); border-radius: 16px; background: #fff; padding: 8px 10px; text-align: left; min-height: 64px; }
+.ebspick b { font-family: var(--f-display); font-weight: 400; font-size: 20px; display: block; } .ebspick span { font-size: 15px; color: var(--ink-soft); }
+.ebspick:active { background: var(--sun); }
+.etable { display: flex; flex-direction: column; gap: 6px; }
+.erow { display: grid; grid-template-columns: 56px 1fr 96px 150px; align-items: center; gap: 8px; border: 2px solid var(--line); border-radius: 14px; padding: 6px 10px; background: #fff; }
+.erow.done { background: var(--tint-leaf); border-color: var(--leaf); } .erow.next { border-color: var(--ink); border-width: 3px; background: #fff7d6; }
+.erow b { font-family: var(--f-display); font-weight: 400; font-size: 19px; } .erow .ed { font-size: 15px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.rc.ebscard .ebsbtns { margin-top: 8px; }
+.optests { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.optest { display: flex; flex-direction: column; gap: 8px; border: 3px solid var(--line); border-radius: 18px; padding: 12px; background: #fff; }
+.optest.on { border-color: var(--ink); background: #fff7d6; }
+.optest b { font-family: var(--f-display); font-weight: 400; font-size: 20px; }
+.opgo { font-family: var(--f-display); font-size: 20px; background: var(--ink); color: #fff; border-radius: 14px; padding: 12px; text-align: center; text-decoration: none; }
+.opres { display: flex; flex-wrap: wrap; gap: 6px; } .opres .small { font-size: 15px; padding: 7px 10px; }
+.optest .using { font-size: 15px; font-weight: 700; } .small.use { border-color: var(--ink); }
+textarea.oneline { min-height: 84px; }
+.xpick { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; width: 100%; max-width: 760px; }
+.xpick .xk { min-height: 110px; font-size: 30px; box-shadow: 0 6px 0 var(--ink); }
+.xk.x0 { background: linear-gradient(135deg, #fff0a8, #ffc94d); } .xk.x1 { background: linear-gradient(135deg, #cfeeff, #6fc0ea); } .xk.x2 { background: linear-gradient(135deg, #ffd3cb, #ff8f80); }
+@media (max-width: 800px) { .erow { grid-template-columns: 48px 1fr 84px; } .erow .small { grid-column: 1 / -1; } .ebsbtns { width: 100%; } .ebsbtns .do { flex: 1; text-align: center; } .xpick .xk { min-height: 84px; font-size: 24px; } }
+.ebsask, .ebssum, p.note { background: #fff; border: 3px solid var(--ink); border-radius: 16px; padding: 8px 14px; }
+.ebssum.sm { font-size: 15px; border-width: 2px; color: var(--ink-soft); } p.note { border-color: var(--berry); border-width: 2px; margin: 0 0 12px; }
+.ebsgrid + *, .stage .pad > .hint { margin-top: 8px; }
+@media (max-width: 800px) { .ebsstep .txt { flex: 1 1 calc(100% - 80px); } }

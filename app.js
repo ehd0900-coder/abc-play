@@ -4,7 +4,7 @@
   var URL0 = "https://ehd0900-coder.github.io/abc-play/";
   /* 버전. 고쳐서 올릴 때마다 이 값과 version.txt, index.html 의 ?v= 를 같이 바꾼다.
      열 때마다 서버의 version.txt 와 비교해서, 다르면(예전 파일이 기억돼 있으면) 한 번 새로 불러온다. */
-  var VER = "2026-12-13-1";
+  var VER = "2026-12-13-2";
   try { fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) { v = v.trim(); if (v && v !== VER && sessionStorage.getItem("abc-ver-tried") !== v) { sessionStorage.setItem("abc-ver-tried", v); location.replace(location.pathname + "?v=" + encodeURIComponent(v) + location.hash); } }).catch(function () {}); } catch (e) {}
 
   var mem = { done: {}, diag: null, stars: 0 };
@@ -458,13 +458,16 @@
      영어와 수학은 문이 따로다. 과목마다 한 달 계획(data/plan-*.js)을 따라 하루 한 묶음씩 문제를 푼다.
      기록은 haeun-eng 안의 plan 에만 쓴다(항목 추가만 한다):
        plan[계획 id][과목][날짜] = { n, ok, miss: [문제 열쇠], at, re, best, cat: { 종류: [맞힌 수, 문제 수] } }
-       plan[계획 id][과목]._todo / _aloud(소리 내어 읽기) / _bonus(점검 뒤 보너스) = { 날짜: … } */
+       plan[계획 id][과목]._todo / _aloud(소리 내어 읽기) / _bonus(점검 뒤 보너스) / _extra(방학 보너스 10문제) = { 날짜: … }
+     EBS 진도는 haeun-eng 안의 ebs 에 쓴다:
+       ebs = { done: { 강 번호: "본 날짜" 또는 ""(예전에 봄) }, start: 처음에 고른 강, asked: 물어봤는지, open: 여는 방법, test: { 방법: 시험 결과 } } */
   var PLAN = window.PLAN, QZ = C.QZ, SUBJ = { eng: { name: "영어", pal: "dog" }, math: { name: "수학", pal: "hamster" } };
   var ABC = "abcdefghijklmnopqrstuvwxyz", CONF = ["bdpq", "mnhu", "ijlt", "ceoa", "vwyx", "gqy", "fkrs"], VOW = "aeiou", PRAISEPALS = ["dog", "bear", "cat", "hamster"];
   /* 새 유형 묶음: 결과 복사의 "생각 문제 / 세로식 / 많이 빼기 / 단어 만들기 / 글자 바꾸기" 줄에 쓴다 */
+  var WORDS3 = Object.keys(QZ.words).filter(function (w) { return w.length === 3; });
   var CATS = { math: [["think", "생각 문제"], ["vert", "세로식"], ["big", "많이 빼기(5 이상)"]], eng: [["build", "단어 만들기"], ["swap", "글자 바꾸기"]] };
   function plMem(s) { var P = mem.plan; if (!P || typeof P !== "object" || Array.isArray(P)) P = mem.plan = {}; var M = P[PLAN.id]; if (!M || typeof M !== "object") M = P[PLAN.id] = {}; if (!M[s] || typeof M[s] !== "object") M[s] = {}; return M[s]; }
-  function plDays(s) { var a = []; PLAN[s].weeks.forEach(function (w, wi) { w.days.forEach(function (d) { d = typeof d === "string" ? { d: d } : d; a.push({ d: d.d, w: wi, name: d.name || "", set: d.set || w.set, todo: d.todo || [], L: d.L || w.L || "", test: !!d.test, aloud: d.aloud || null, bonus: d.bonus || null }); }); }); return a; }
+  function plDays(s) { var a = []; PLAN[s].weeks.forEach(function (w, wi) { w.days.forEach(function (d) { d = typeof d === "string" ? { d: d } : d; a.push({ d: d.d, w: wi, name: d.name || "", set: d.set || w.set, todo: d.todo || [], L: d.L || w.L || "", test: !!d.test, aloud: d.aloud || null, bonus: Array.isArray(d.bonus) ? d.bonus : null, extra: d.bonus === true || PLAN.bonus === true || PLAN[s].bonus === true }); }); }); return a; }
   function plDay(s, date) { return plDays(s).filter(function (x) { return x.d === date; })[0]; }
   /* 오늘 할 날: 오늘이 계획에 있으면 오늘, 없으면(주말 등) 다음 날, 다 지났으면 마지막 날 */
   function plToday(s) { var t = today(), ds = plDays(s); for (var i = 0; i < ds.length; i++) if (ds[i].d >= t) return ds[i]; return ds[ds.length - 1]; }
@@ -561,8 +564,8 @@
       if (t === "vadd") { a = rnd(1, 8) * 10 + rnd(0, 8); o = rnd(1, 9 - a % 10); b = Math.random() < 0.5 ? o : rnd(1, 9 - Math.floor(a / 10)) * 10 + (a % 10 < 9 ? rnd(0, 9 - a % 10) : 0); return "vadd:" + a + "+" + b; }
       a = rnd(2, 9) * 10 + rnd(1, 9); o = rnd(1, a % 10); b = Math.random() < 0.5 ? o : rnd(1, Math.floor(a / 10) - 1) * 10 + rnd(0, a % 10); return "vsub:" + a + "-" + b;
     }
-    if (t === "build") { spec._k = (spec._k || 0) + 1; return "build:" + spec.kinds[spec._k % spec.kinds.length] + ":" + spec.words[rnd(0, spec.words.length - 1)]; }
-    if (t === "swap") { L = swapPairs(spec.words); return "swap:" + L[rnd(0, L.length - 1)]; }
+    if (t === "build") { L = spec.words || WORDS3; spec._k = (spec._k || 0) + 1; return "build:" + spec.kinds[spec._k % spec.kinds.length] + ":" + L[rnd(0, L.length - 1)]; }
+    if (t === "swap") { L = swapPairs(spec.words || WORDS3); return "swap:" + L[rnd(0, L.length - 1)]; }
     return "ten:" + rnd(1, 9);
   }
   /* 그날의 문제 묶음을 만든다. review 는 그 주(또는 그 달)에 틀린 문제를 먼저 넣고, 모자라면 그 주 기본 묶음으로 채운다. */
@@ -580,12 +583,86 @@
     return shuffle(items);
   }
   /* keys: 틀린 문제만 다시(점수에 안 넣음) / bonus: 점검 뒤 보너스 묶음(점수에 안 넣음) */
-  function plStart(s, day, keys, bonus) {
+  function plStart(s, day, keys, bonus, extra) {
     var items = keys ? shuffle(keys).map(function (k) { var it = plItem(k); it.rev = true; return it; }) : plBuild(s, day, bonus);
-    ui.sub = { g: "quiz", s: s, d: day.d, items: items, i: 0, ph: "ask", res: [], pick: null, help: 0, retry: !!keys, bonus: !!bonus, th: shuffle(NUM.things)[0], streak: 0, lastPraise: -2, usedPraise: {}, praiseN: 0, palI: rnd(0, 3) };
+    ui.sub = { g: "quiz", s: s, d: day.d, items: items, i: 0, ph: "ask", res: [], pick: null, help: 0, retry: !!keys, bonus: !!bonus && !extra, extra: extra || "", th: shuffle(NUM.things)[0], streak: 0, lastPraise: -2, usedPraise: {}, praiseN: 0, palI: rnd(0, 3) };
   }
   /* 소리 내어 읽기에 낼 단어를 고른다: { words, n } 또는 { groups: [묶음…], per } */
   function aloudWords(cfg) { var a = []; if (cfg.groups) cfg.groups.forEach(function (g) { a = a.concat(shuffle(g).slice(0, cfg.per)); }); else a = shuffle(cfg.words).slice(0, cfg.n); return shuffle(a); }
+
+  /* ---------- EBS 진도 ----------
+     EBS 에서 어디까지 봤는지는 읽어 올 수 없다. 강의를 본 뒤 "봤어요"를 누르면 여기에 적고, 그다음 강의를 알려 준다(날짜가 아니라 진도 기준). */
+  var EBSL = C.EBS_LIST, EOPEN = C.EBS_OPEN, ET = QZ.ebs;
+  var ERES = [["course", "앱이 강좌까지 열렸어요"], ["app", "앱만 열렸어요"], ["site", "사이트가 열렸어요"], ["none", "아무 일도 없었어요"]];
+  function ebsMem() { var E = mem.ebs; if (!E || typeof E !== "object" || Array.isArray(E)) E = mem.ebs = {}; if (!E.done || typeof E.done !== "object" || Array.isArray(E.done)) E.done = {}; return E; }
+  function ebsNext() { var D = ebsMem().done; for (var n = 1; n <= EBSL.length; n++) if (!(n in D)) return n; return 0; }   /* 0: 다 봄 */
+  function ebsLast() { var m = 0; Object.keys(ebsMem().done).forEach(function (k) { if (+k > m) m = +k; }); return m; }
+  function ebsUpTo(n) { var D = ebsMem().done; for (var i = 1; i <= n; i++) if (!(i in D)) D[i] = ""; }
+  function md(d) { return +d.slice(5, 7) + "/" + +d.slice(8); }
+  function ebsStat() { var D = ebsMem().done, mon = today().slice(0, 7), cnt = 0, ld = ""; Object.keys(D).forEach(function (k) { var d = D[k]; if (d && d.slice(0, 7) === mon) cnt++; if (d && d > ld) ld = d; }); return { last: ebsLast(), month: cnt, date: ld }; }
+  function ebsLine() { var S = ebsStat(); return "EBS: " + (S.last ? fmt(ET.upTo, { n: S.last }) : ET.none) + " (이번 달 " + S.month + "편" + (S.date ? ", 마지막 " + md(S.date) : "") + ")"; }
+  /* 안드로이드인지: 태블릿 크롬은 "데스크톱 사이트"로 열려 Android 글자가 빠질 수 있어 손가락 화면인 리눅스도 안드로이드로 본다 */
+  function isAndroid() { var ua = navigator.userAgent || ""; return /Android/i.test(ua) || (/Linux/i.test(ua) && !/Windows|Macintosh|CrOS/i.test(ua) && (navigator.maxTouchPoints || 0) > 1); }
+  function browserName() { var ua = navigator.userAgent || "", m; return (m = ua.match(/SamsungBrowser\/(\d+)/)) ? "삼성 인터넷 " + m[1] : (m = ua.match(/Whale\/(\d+)/)) ? "웨일 " + m[1] : (m = ua.match(/Edg\w*\/(\d+)/)) ? "엣지 " + m[1] : (m = ua.match(/Chrome\/(\d+)/)) ? "크롬 " + m[1] : "다른 브라우저"; }
+  function ebsHow() { var id = ebsMem().open, m = isAndroid() && id ? EOPEN.filter(function (x) { return x.id === id; })[0] : null; return m || EOPEN[0]; }
+  /* 여는 링크. 웹 주소는 새 창으로, 앱으로 넘기는 주소(intent 등)는 그 자리에서 연다. */
+  function ebsLink(m, cls, label) { m = m || ebsHow(); return '<a class="' + cls + '" href="' + esc(m.url) + '"' + (/^https?:/.test(m.url) ? ' target="_blank" rel="noopener"' : "") + ">" + label + "</a>"; }
+  function ebsUndoBtn(cls) { return ui.ebsUndo ? '<button class="' + cls + ' undo" data-a="p-ebsundo">' + ET.undo + "</button>" : ""; }
+  /* 과목 화면의 EBS 할 일: 다음 강의 + [EBS 열기] [봤어요]. i 는 그날 할 일 번호. */
+  function ebsStep(i, done) {
+    var n = ebsNext(), D = ebsMem().done, t = today(), seenN = 0, title, sub;
+    Object.keys(D).forEach(function (k) { if (D[k] === t && +k > seenN) seenN = +k; });
+    if (!n) { title = ET.all; sub = ET.allSub; }
+    else { title = fmt(ET.next, { n: n, t: esc(EBSL[n - 1]) }); sub = done && seenN ? fmt(ET.seenToday, { n: seenN, m: n }) : fmt(ET.nextSub, { n: n }); }
+    return '<div class="step ebsstep' + (done ? " done" : "") + '"><button class="chk" data-a="p-chk" data-i="' + i + '" aria-label="EBS 강의 완료 표시">' + (done ? "✓" : i + 1) + '</button><div class="txt"><b>' + title + "</b><span>" + sub + "</span>" +
+      (n >= 49 ? '<span class="note">' + ET.hard + "</span>" : "") + (sndInfo().inapp ? '<span class="note">' + ET.inapp + "</span>" : "") + '</div><div class="ebsbtns">' + ebsUndoBtn("do") + ebsLink(null, "do", ET.open) + (n ? '<button class="do seen" data-a="p-ebsseen" data-i="' + i + '">' + ET.seen + "</button>" : "") + "</div></div>";
+  }
+  /* EBS 할 일이 없는 날에도 아래에 작은 줄로 다음 강의를 보여 준다 */
+  function ebsFoot() {
+    var n = ebsNext();
+    return '<div class="ebsline"><span>' + (n ? fmt(ET.line, { n: n, t: esc(EBSL[n - 1]) }) : ET.all) + (n >= 49 ? " · " + ET.hard : "") + "</span>" + ebsUndoBtn("small") + ebsLink(null, "small", ET.open) + (n ? '<button class="small" data-a="p-ebsseen" data-i="-1">' + ET.seen + "</button>" : "") + "</div>";
+  }
+  /* 처음 한 번: 지금까지 몇 강까지 봤는지 */
+  function ebsAskView() {
+    return top(ET.askTitle, '<button class="pill" data-a="home">' + QZ.doors + "</button>") + '<div class="stage"><div class="pad"><p class="ebsask">' + ET.ask + '</p><p class="hint">' + ET.askHint + '</p><div class="ebsgrid">' +
+      EBSL.map(function (t, i) { return '<button class="ebspick" data-a="p-ebsstart" data-n="' + (i + 1) + '"><b>' + (i + 1) + "강</b><span>" + esc(t) + "</span></button>"; }).join("") +
+      '</div></div><div class="bar"><button class="big no" data-a="p-ebsstart" data-n="0">' + ET.askNone + '</button><button class="small" data-a="p-ebsskip">' + ET.askSkip + "</button></div></div>";
+  }
+  /* 부모님 보기: 강의 표 */
+  function ebsTableView() {
+    var D = ebsMem().done, nx = ebsNext();
+    return top("영어 · " + ET.table, '<button class="pill" data-a="p-parent">' + NT.parent + "로</button>") + '<div class="stage"><div class="pad"><p class="ebssum sm">' + ET.tableHint + '</p><p class="ebssum">' + esc(ebsLine()) + '</p><div class="etable">' +
+      EBSL.map(function (t, i) {
+        var n = i + 1, has = n in D, d = D[n];
+        return '<div class="erow' + (has ? " done" : "") + (n === nx ? " next" : "") + '"><b>' + n + '강</b><span class="et">' + esc(t) + '</span><span class="ed">' + (has ? (d ? md(d) : ET.before) : n === nx ? "다음 강의" : "–") + "</span>" +
+          (has ? '<button class="small" data-a="p-ebscancel" data-n="' + n + '">' + ET.cancel + "</button>" : '<button class="small" data-a="p-ebsupto" data-n="' + n + '">' + ET.upto + "</button>") + "</div>";
+      }).join("") + "</div></div></div>";
+  }
+  /* 부모님 보기: EBS 열기 시험. 방법마다 눌러 보고 결과를 적는다. "이 방법으로 쓰기"를 고르면 [EBS 열기] 가 그 방법을 쓴다(기기마다 저장). */
+  function ebsTestText() {
+    var E = ebsMem(), T = E.test || {}, cur = E.open || EOPEN[0].id;
+    return "EBS 열기 시험 (" + today() + ", 안드로이드 " + (isAndroid() ? "예" : "아니오") + ", " + browserName() + ", 앱 안 화면 " + (sndInfo().inapp ? "예" : "아니오") + "): " +
+      EOPEN.map(function (m, i) { var r = ERES.filter(function (x) { return x[0] === T[m.id]; })[0]; return "방법" + (i + 1) + " " + m.name + "=" + (r ? r[1] : "안 눌러 봄"); }).join(" / ") +
+      " / 쓰는 방법=방법" + (EOPEN.map(function (m) { return m.id; }).indexOf(cur) + 1);
+  }
+  function ebsTestView() {
+    var E = ebsMem(), T = E.test || {}, cur = E.open || EOPEN[0].id, n = ebsNext() || EBSL.length;
+    return top("영어 · " + ET.test, '<button class="pill" data-a="p-parent">' + NT.parent + "로</button>") + '<div class="stage"><div class="pad"><p class="ebssum sm">부모님용 · 태블릿에서 방법마다 [열어 보기]를 누르고, 돌아와서 어떻게 됐는지 눌러 주세요. 다 해 보고 맨 아래 한 줄을 복사해 Claude에게 보내면 됩니다.</p>' +
+      '<p class="ebssum">찾을 강의: ' + n + "강 「" + esc(EBSL[n - 1]) + "」 · 강의목록 " + n + "번째 (어느 방법이든 강의는 목록에서 직접 고릅니다)</p>" +
+      (isAndroid() ? "" : '<p class="note">이 기기는 안드로이드로 보이지 않습니다. 여기서는 [EBS 열기] 가 언제나 방법 1(웹 주소)을 씁니다. 나머지 방법은 태블릿에서 눌러 보세요.</p>') +
+      (sndInfo().inapp ? '<p class="note">' + ET.inapp + "</p>" : "") + '<div class="optests">' +
+      EOPEN.map(function (m, i) {
+        return '<div class="optest' + (cur === m.id ? " on" : "") + '"><b>방법 ' + (i + 1) + " · " + m.name + '</b><span class="hint">' + m.desc + "</span>" + ebsLink(m, "opgo", "열어 보기") + '<div class="opres">' +
+          ERES.map(function (r) { return '<button class="small' + (T[m.id] === r[0] ? " on" : "") + '" data-a="p-ebsres" data-m="' + m.id + '" data-v="' + r[0] + '">' + r[1] + "</button>"; }).join("") + "</div>" +
+          (cur === m.id ? '<span class="using">지금 [EBS 열기] 가 쓰는 방법</span>' : '<button class="small use" data-a="p-ebsuse" data-m="' + m.id + '">이 방법으로 쓰기</button>') + "</div>";
+      }).join("") + '</div><label for="rtxt" class="parent">시험 결과 한 줄</label><textarea id="rtxt" class="oneline" readonly>' + esc(ebsTestText()) + '</textarea></div><div class="bar"><button class="big sun" data-a="copy">결과 복사</button></div></div>';
+  }
+  /* 방학 보너스: 종류 고르기 */
+  function extraKinds(s) { return PLAN[s].bonusSets || QZ.extra[s]; }
+  function extraView(p) {
+    return top(SUBJ[p.s].name + " · " + QZ.extraName, '<button class="pill" data-a="' + p.s + '">' + SUBJ[p.s].name + '로</button>') + '<div class="stage"><div class="center">' + pal(SUBJ[p.s].pal, "pal-md") + say(QZ.extraPick) + '<p class="hint">' + QZ.extraHint + '</p><div class="xpick">' +
+      extraKinds(p.s).map(function (k, i) { return '<button class="big xk x' + i + '" data-a="p-xgo" data-k="' + k.id + '">' + k.name + "</button>"; }).join("") + '</div></div><div class="bar"><button class="small" data-a="' + p.s + '">' + QZ.extraNo + "</button></div></div>";
+  }
 
   /* ---------- 칭찬 ----------
      연속 정답(3, 5, 그 뒤 5개마다), 틀린 다음에 맞힘·복습에서 예전에 틀린 문제를 맞힘(가장 크게), 절반, 새 유형·생각 문제.
@@ -627,21 +704,29 @@
   }
   /* 과목 화면: 이번 달 계획(주 → 날) + 그날 할 일 */
   function plView(s) {
-    var P = PLAN[s], days = plDays(s), R = plMem(s), sel = plDay(s, ui.pd) || plToday(s), wi = ui.pw, t = today(), W = P.weeks[sel.w], r = R[sel.d], td = (R._todo || {})[sel.d] || [], al = (R._aloud || {})[sel.d], bo = (R._bonus || {})[sel.d], no = sel.todo.length + 1;
+    var P = PLAN[s], days = plDays(s), R = plMem(s), sel = plDay(s, ui.pd) || plToday(s), wi = ui.pw, t = today(), W = P.weeks[sel.w], r = R[sel.d], td = (R._todo || {})[sel.d] || [], al = (R._aloud || {})[sel.d], bo = (R._bonus || {})[sel.d], ex = (R._extra || {})[sel.d], no = sel.todo.length + 1, hasEbs = false, xk;
     var weeks = P.weeks.map(function (w, i) { var ds = days.filter(function (d) { return d.w === i; }), dn = ds.filter(function (d) { return R[d.d]; }).length; return '<button class="wk' + (i === wi ? " on" : "") + (dn === ds.length ? " full" : "") + '" data-a="p-week" data-i="' + i + '"><b>' + w.name + "</b><span>" + dn + " / " + ds.length + "</span></button>"; }).join("");
     var dayBtns = days.filter(function (d) { return d.w === wi; }).map(function (d) {
       var x = R[d.d], dt = new Date(+d.d.slice(0, 4), +d.d.slice(5, 7) - 1, +d.d.slice(8));
       return '<button class="day' + (d.d === sel.d ? " on" : "") + (x ? " done" : "") + (d.d === t ? " today" : "") + '" data-a="p-day" data-d="' + d.d + '"><b>' + "일월화수목금토"[dt.getDay()] + "</b><span>" + (dt.getMonth() + 1) + "/" + dt.getDate() + (x ? " · " + x.ok + "/" + x.n : d.d === t ? " · 오늘" : "") + "</span></button>";
     }).join("");
     var todo = sel.todo.map(function (x, i) {
-      var btn = x.link ? '<a class="do" href="' + (x.link === "EBS" ? EBS : x.link === "CHANT" ? CHANT : x.link) + '" target="_blank" rel="noopener">열기</a>' : x.act ? '<button class="do" data-a="' + x.act + '">시작</button>' : "";
+      /* next: true 인 EBS 할 일은 날짜에 강의 번호를 박지 않고, 진도(다음 강의)를 보여 준다 */
+      if (s === "eng" && x.link === "EBS" && x.next) { hasEbs = true; return ebsStep(i, !!td[i]); }
+      var btn = x.link === "EBS" ? ebsLink(null, "do", "열기") : x.link ? '<a class="do" href="' + (x.link === "CHANT" ? CHANT : x.link) + '" target="_blank" rel="noopener">열기</a>' : x.act ? '<button class="do" data-a="' + x.act + '">시작</button>' : "";
       return '<div class="step' + (td[i] ? " done" : "") + '"><button class="chk" data-a="p-chk" data-i="' + i + '" aria-label="' + esc(x.t) + ' 완료 표시">' + (td[i] ? "✓" : i + 1) + '</button><div class="txt"><b>' + x.t + "</b><span>" + x.m + "</span></div>" + btn + "</div>";
     }).join("");
     var quiz = '<div class="step quizstep' + (r ? " done" : "") + '"><span class="chk">' + (r ? "✓" : no) + '</span><div class="txt"><b>' + (sel.name || (sel.test ? QZ.testName : QZ.setName)) + " · " + plCount(sel) + "문제</b><span>" + (r ? fmt(QZ.lastScore, { a: r.ok, n: r.n }) + (r.re ? " · 다시 푼 횟수 " + r.re : "") : QZ.setHint) + '</span></div><button class="do go" data-a="p-go">' + (r ? QZ.again : QZ.start) + "</button></div>";
     var extra = (sel.aloud ? '<div class="step' + (al ? " done" : "") + '"><span class="chk">' + (al ? "✓" : ++no) + '</span><div class="txt"><b>' + QZ.aloudName + "</b><span>" + (al ? fmt(QZ.aloudScore, { a: al.ok, n: al.n }) : QZ.aloudStep) + '</span></div><button class="do" data-a="p-aloud">시작</button></div>' : "") +
       (sel.bonus ? '<div class="step' + (bo ? " done" : "") + '"><span class="chk">' + (bo ? "✓" : ++no) + '</span><div class="txt"><b>' + QZ.bonusName + "</b><span>" + (bo ? fmt(QZ.bonusScore, { a: bo.ok, n: bo.n }) : QZ.bonusStep) + '</span></div><button class="do" data-a="p-bonus">시작</button></div>' : "");
+    /* 방학 보너스: 그날 문제를 다 푼 뒤에만 보인다. 하루에 과목당 한 번. */
+    if (sel.extra && r) {
+      xk = ex && extraKinds(s).filter(function (k) { return k.id === ex.kind; })[0];
+      extra += '<div class="step' + (ex ? " done" : "") + '"><span class="chk">' + (ex ? "✓" : "★") + '</span><div class="txt"><b>' + QZ.extraName + "</b><span>" + (ex ? fmt(QZ.bonusScore, { a: ex.ok, n: ex.n }) + (xk ? " · " + xk.name : "") : QZ.extraStep) + "</span></div>" + (ex ? "" : '<button class="do" data-a="p-extra">시작</button>') + "</div>";
+    }
+    var pr = s === "eng" ? once(ui, "ebsPraise") : null;
     return top(SUBJ[s].name, '<button class="pill" data-a="home">' + QZ.doors + "</button>") +
-      '<div class="weeks">' + weeks + '</div><div class="week">' + dayBtns + '</div><div class="stage"><div class="pad"><p class="goal"><b>' + PLAN.title + " 목표</b>" + P.goal + '</p><p class="goal wkgoal"><b>' + W.name + "</b>" + W.goal + '</p><div class="steps">' + todo + quiz + extra + '</div><div class="numfoot">' +
+      '<div class="weeks">' + weeks + '</div><div class="week">' + dayBtns + '</div><div class="stage">' + (pr ? '<div class="praise" aria-live="polite">' + pal(pr.pal, "") + "<p>" + esc(pr.text) + "</p></div>" : "") + '<div class="pad"><p class="goal"><b>' + PLAN.title + " 목표</b>" + P.goal + '</p><p class="goal wkgoal"><b>' + W.name + "</b>" + W.goal + '</p><div class="steps">' + todo + quiz + extra + "</div>" + (s === "eng" && !hasEbs ? ebsFoot() : "") + '<div class="numfoot">' +
       '<button class="small" data-a="' + (s === "eng" ? "play" : "num") + '">' + QZ.playground + '</button><button class="small" data-a="p-parent">' + NT.parent + "</button>" +
       (s === "eng" ? '<button class="small" data-a="check">글자 탐험</button><button class="small" data-a="snd">소리 점검</button>' + (ui.snd ? '<span class="hint">' + esc(ui.snd) + "</span>" : "") : "") + "</div></div></div>";
   }
@@ -700,12 +785,13 @@
   function quizDone(p) {
     var n = p.items.length, ok = p.res.filter(Boolean).length, miss = n - ok, first = fx(p), stars = "", day = plDay(p.s, p.d), R = plMem(p.s), more = "";
     for (var i = 0; i < n; i++) stars += '<i class="' + (p.res[i] ? "on" : "") + '">★</i>';
-    if (!p.endLine) p.endLine = praiseLine(p, "end") || QZ.great;
-    if (day && !p.retry && !p.bonus) {
+    if (!p.endLine) p.endLine = praiseLine(p, p.extra ? "bonus" : "end") || QZ.great;
+    if (day && !p.retry && !p.bonus && !p.extra) {
       if (day.aloud && !(R._aloud || {})[p.d]) more += '<button class="big ink" data-a="p-aloud">' + QZ.aloudName + "</button>";
       if (day.bonus && !(R._bonus || {})[p.d]) more += '<button class="big ink" data-a="p-bonus">' + QZ.bonusName + "</button>";
+      if (day.extra && R[p.d] && !(R._extra || {})[p.d]) more += '<button class="big ink" data-a="p-extra">' + QZ.extraName + "</button>";
     }
-    return '<div class="stage"><div class="center">' + (first ? rain() + cheerFx() : "") + yayClip() + '<span class="stamp stampin">' + esc(p.endLine) + "</span>" + say(fmt(p.bonus ? QZ.bonusDone : QZ.score, { n: n, a: ok })) + '<div class="qstars">' + stars + "</div>" + (p.got ? gotRow(p) : "") + '</div><div class="bar">' +
+    return '<div class="stage"><div class="center">' + (first ? rain() + cheerFx() : "") + yayClip() + '<span class="stamp stampin">' + esc(p.endLine) + "</span>" + say(fmt(p.bonus || p.extra ? QZ.bonusDone : QZ.score, { n: n, a: ok })) + '<div class="qstars">' + stars + "</div>" + (p.got ? gotRow(p) : "") + '</div><div class="bar">' +
       (miss ? '<button class="big no" data-a="q-retry">' + fmt(QZ.retry, { n: miss }) + "</button>" : "") + more + '<button class="big sun" data-a="' + p.s + '">' + QZ.end + "</button></div></div>";
   }
   /* 소리 내어 읽기: 그림 없이 단어만 크게. 하은이가 읽고 부모님이 ○ / ✕ 만 누른다. */
@@ -729,7 +815,7 @@
     return t === "split" ? fmt(QZ.splitEq, { n: +m[0], a: +m[1] }) + " ?" : t === "sub" ? m[0] + " − " + m[1] : t === "add" ? m[0] + " + " + m[1] : t === "ten" ? v + " + ? = 10" : t === "case" ? v + " 짝" : t === "first" ? v + " 첫소리" : t === "next" ? v + " 순서" : v + (t === "read" ? " 읽기" : " 고르기");
   }
   function plReport(s) {
-    var R = plMem(s), days = plDays(s), miss = {}, tn = 0, tok = 0, dn = 0, cat = {}, dates = [], AL = R._aloud || {}, an = 0, aok = 0, amiss = [];
+    var R = plMem(s), days = plDays(s), miss = {}, tn = 0, tok = 0, dn = 0, cat = {}, dates = [], AL = R._aloud || {}, an = 0, aok = 0, amiss = [], XR = R._extra || {}, xc = 0, xn = 0, xok = 0, xon = days.some(function (d) { return d.extra; });
     var weeks = PLAN[s].weeks.map(function (w, i) {
       var ds = days.filter(function (d) { return d.w === i; }), did = ds.filter(function (d) { return R[d.d]; }), n = 0, ok = 0;
       did.forEach(function (d) {
@@ -740,7 +826,7 @@
       tn += n; tok += ok; dn += did.length;
       return { name: w.name, goal: w.goal, days: ds.length, did: did.length, n: n, ok: ok };
     });
-    days.forEach(function (d) { var a = AL[d.d]; if (a) { an += a.n; aok += a.ok; amiss = amiss.concat(a.miss || []); } });
+    days.forEach(function (d) { var a = AL[d.d], x = XR[d.d]; if (a) { an += a.n; aok += a.ok; amiss = amiss.concat(a.miss || []); } if (x && x.n) { xc++; xn += x.n; xok += x.ok; } });
     var top = Object.keys(miss).sort(function (x, y) { return miss[y] - miss[x]; }).slice(0, 8).map(function (k) { return [plKeyText(k), miss[k]]; });
     var test = days.filter(function (d) { return d.test && R[d.d]; }).map(function (d) { return d.name + " " + R[d.d].ok + "/" + R[d.d].n; });
     var cats = CATS[s].map(function (c) { var x = cat[c[0]] || [0, 0]; return { name: c[1], ok: x[0], n: x[1] }; });
@@ -749,25 +835,57 @@
       weeks.map(function (w) { return w.name + ": " + w.did + "/" + w.days + "일" + (w.n ? ", " + w.ok + "/" + w.n : ""); }).join("\n") + (test.length ? "\n" + test.join(", ") : "") +
       "\n자주 틀린 문제: " + (top.length ? top.map(function (m) { return m[0] + "(" + m[1] + "번)"; }).join(", ") : NT.none) +
       "\n한 날짜: " + (dates.length ? dates.join(", ") : NT.none) + "\n" + cats.map(function (c) { return c.name + ": " + c.ok + "/" + c.n; }).join("\n") +
-      (s === "eng" ? "\n소리 내어 읽기: " + aok + "/" + an + (amiss.length ? " (틀림: " + amiss.join(", ") + ")" : "") : "");
-    return { weeks: weeks, top: top, txt: txt, dn: dn, all: days.length, tn: tn, tok: tok, cats: cats, aloud: { n: an, ok: aok, miss: amiss } };
+      (s === "eng" ? "\n소리 내어 읽기: " + aok + "/" + an + (amiss.length ? " (틀림: " + amiss.join(", ") + ")" : "") : "") +
+      (s === "eng" ? "\n" + ebsLine() : "") + (xon || xc ? "\n보너스: " + xc + "번, " + xok + "/" + xn : "");
+    return { weeks: weeks, top: top, txt: txt, dn: dn, all: days.length, tn: tn, tok: tok, cats: cats, aloud: { n: an, ok: aok, miss: amiss }, extra: { on: xon || xc > 0, c: xc, n: xn, ok: xok } };
   }
   function plParent(s) {
-    var R = plReport(s);
+    var R = plReport(s), ES = s === "eng" ? ebsStat() : null;
     return top(SUBJ[s].name + " · " + NT.parent, '<button class="pill" data-a="' + s + '">' + SUBJ[s].name + '로</button>') + '<div class="stage"><div class="pad"><p class="parent">부모님용 · 처음 푼 점수만 셉니다. 다시 푼 것은 점수에 넣지 않습니다.</p><div class="result">' +
       '<div class="rc"><small>' + PLAN.title + " 전체</small><b>" + R.dn + " / " + R.all + "일</b>" + (R.tn ? "<small>첫 시도 " + R.tok + " / " + R.tn + " (" + Math.round(R.tok * 100 / R.tn) + "%)</small>" : "") + "</div>" +
       R.weeks.map(function (w) { return '<div class="rc"><small>' + w.name + " · " + w.goal + "</small><b>" + w.did + " / " + w.days + "일</b>" + (w.n ? "<small>" + w.ok + " / " + w.n + " (" + Math.round(w.ok * 100 / w.n) + "%)</small>" : "") + "</div>"; }).join("") +
       R.cats.map(function (c) { return '<div class="rc newcat"><small>' + c.name + "</small><b>" + c.ok + " / " + c.n + "</b></div>"; }).join("") +
       (s === "eng" ? '<div class="rc newcat"><small>' + QZ.aloudName + "</small><b>" + R.aloud.ok + " / " + R.aloud.n + "</b>" + (R.aloud.miss.length ? '<div class="miss">' + esc(R.aloud.miss.join(" ")) + "</div>" : "") + "</div>" : "") +
+      (R.extra.on ? '<div class="rc newcat"><small>' + QZ.extraName + "</small><b>" + R.extra.c + "번 · " + R.extra.ok + " / " + R.extra.n + "</b></div>" : "") +
+      (ES ? '<div class="rc newcat ebscard"><small>' + ET.card + "</small><b>" + (ES.last ? fmt(ET.upTo, { n: ES.last }) : ET.none) + "</b><small>이번 달 " + ES.month + "편" + (ES.date ? " · 마지막 " + md(ES.date) : "") + '</small><div class="ebsbtns"><button class="small" data-a="p-ebstable">' + ET.table + '</button><button class="small" data-a="p-ebstest">' + ET.test + "</button></div></div>" : "") +
       '</div><div class="advice"><b style="font-family:var(--f-display);font-weight:400;font-size:22px">자주 틀린 문제</b><ul>' + (R.top.length ? R.top.map(function (m) { return '<li><span class="abc">' + esc(m[0]) + "</span> · " + m[1] + "번</li>"; }).join("") : "<li>" + NT.none + "</li>") +
       '</ul></div><label for="rtxt" class="parent">' + QZ.copyHint + '</label><textarea id="rtxt" readonly>' + esc(R.txt) + '</textarea></div><div class="bar"><button class="big sun" data-a="copy">결과 복사</button></div></div>';
   }
-  function subjView(s) { var p = ui.sub; return !p ? plView(s) : p.g === "quiz" ? quizView(p) : p.g === "aloud" ? aloudView(p) : plParent(s); }
+  function subjView(s) {
+    var p = ui.sub;
+    if (!p) return s === "eng" && !ebsMem().asked ? ebsAskView() : plView(s);
+    return p.g === "quiz" ? quizView(p) : p.g === "aloud" ? aloudView(p) : p.g === "extra" ? extraView(p) : p.g === "ebstable" ? ebsTableView() : p.g === "ebstest" ? ebsTestView() : plParent(s);
+  }
   /* 답을 받았을 때: 맞고 틀림을 적고, 칭찬을 정하고, 정답 화면으로 */
   function plAnswer(p, it, ok, pick) {
     p.res[p.i] = ok; p.pick = pick; p.ph = "fb"; if (ok) p.fx = true;
     plPraise(p, it, ok);
     if (it.t === "read" || it.t === "pick") speak(it.v); else if (it.t === "first") speak(PIC[it.v][0]); else if (it.t === "build") speak(it.w); else if (it.t === "swap") speak(it.ans);
+  }
+  function ebsClick(a, b, R) {
+    var E = ebsMem(), n, i, T, d, u;
+    if (a === "p-ebsstart") { n = +b.dataset.n; ebsUpTo(n); E.start = n; E.asked = true; save(); return render(); }
+    if (a === "p-ebsskip") { E.asked = true; save(); return render(); }
+    if (a === "p-ebsseen") {
+      n = ebsNext(); if (!n) return;
+      i = +b.dataset.i; E.done[n] = today(); E.asked = true; u = { n: n, i: i, d: ui.pd, prev: false };
+      if (i >= 0) { T = R._todo || (R._todo = {}); d = T[ui.pd] || (T[ui.pd] = []); u.prev = !!d[i]; d[i] = true; }
+      ui.ebsUndo = u; ui.ebsPraise = { text: shuffle(QZ.praise.ebs)[0], pal: PRAISEPALS[rnd(0, PRAISEPALS.length - 1)] };
+      /* 5초 동안만 되돌릴 수 있다 */
+      clearTimeout(ui.ebsT); ui.ebsT = setTimeout(function () { ui.ebsUndo = null; var el = app.querySelector('[data-a="p-ebsundo"]'); if (el) el.parentNode.removeChild(el); }, 5000);
+      save(); return render();
+    }
+    if (a === "p-ebsundo") {
+      u = ui.ebsUndo; if (!u) return render();
+      delete E.done[u.n]; if (u.i >= 0 && R._todo && R._todo[u.d]) R._todo[u.d][u.i] = u.prev;
+      ui.ebsUndo = null; clearTimeout(ui.ebsT); save(); return render();
+    }
+    if (a === "p-ebstable") { ui.sub = { g: "ebstable" }; return render(); }
+    if (a === "p-ebstest") { ui.sub = { g: "ebstest" }; return render(); }
+    if (a === "p-ebscancel") { delete E.done[+b.dataset.n]; save(); return render(); }
+    if (a === "p-ebsupto") { ebsUpTo(+b.dataset.n); E.asked = true; save(); return render(); }
+    if (a === "p-ebsres") { T = E.test || (E.test = {}); T[b.dataset.m] = T[b.dataset.m] === b.dataset.v ? "" : b.dataset.v; save(); return render(); }
+    if (a === "p-ebsuse") { E.open = b.dataset.m; save(); return render(); }
   }
   function plClick(a, b) {
     var s = ui.subj, R = plMem(s), p = ui.sub, it, ok, r, miss, day, cat, v;
@@ -776,6 +894,17 @@
     if (a === "p-chk") { var T = R._todo || (R._todo = {}), d = T[ui.pd] || (T[ui.pd] = []); d[+b.dataset.i] = !d[+b.dataset.i]; save(); return render(); }
     if (a === "p-go") { plStart(s, plDay(s, ui.pd) || plToday(s)); return render(); }
     if (a === "p-parent") { ui.sub = { g: "pparent" }; return render(); }
+    if (a.slice(0, 5) === "p-ebs") return ebsClick(a, b, R);
+    if (a === "p-extra") {
+      day = plDay(s, p && p.d ? p.d : ui.pd) || plToday(s);
+      if (day.extra && R[day.d] && !(R._extra || {})[day.d]) ui.sub = { g: "extra", s: s, d: day.d };
+      return render();
+    }
+    if (a === "p-xgo" && p && p.g === "extra") {
+      day = plDay(s, p.d); v = extraKinds(s).filter(function (k) { return k.id === b.dataset.k; })[0];
+      if (day && v) plStart(s, day, null, v.set, v.id);
+      return render();
+    }
     if (a === "p-aloud" || a === "p-bonus") {
       day = plDay(s, p && p.d ? p.d : ui.pd) || plToday(s);
       if (a === "p-aloud" && day.aloud) ui.sub = { g: "aloud", s: s, d: day.d, words: aloudWords(day.aloud), i: 0, res: [] };
@@ -808,7 +937,8 @@
       p.i++; p.pick = null; p.help = 0; p.v = null; p.soft = null; p.ph = "ask";
       if (p.i >= p.items.length) {
         ok = p.res.filter(Boolean).length; miss = p.items.filter(function (x, i) { return !p.res[i]; }).map(function (x) { return x.k; });
-        if (p.bonus) { var B = R._bonus || (R._bonus = {}); if (!B[p.d]) B[p.d] = { n: p.items.length, ok: ok, at: today() }; }
+        if (p.extra) { var X = R._extra || (R._extra = {}); if (!X[p.d]) { X[p.d] = { n: p.items.length, ok: ok, kind: p.extra, at: today() }; p.got = giveSticker(); } }   /* 처음 점수(R[날짜])는 건드리지 않는다 */
+        else if (p.bonus) { var B = R._bonus || (R._bonus = {}); if (!B[p.d]) B[p.d] = { n: p.items.length, ok: ok, at: today() }; }
         else if (!p.retry) {
           r = R[p.d];
           if (!r) {

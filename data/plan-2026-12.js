@@ -21,6 +21,8 @@
    - todo: 문제 말고 그날 할 일. link 는 "EBS"·"CHANT" 또는 주소, act 는 "check"(글자 탐험)·"play"·"num".
    - aloud: 문제를 다 푼 뒤 부모님과 하는 "소리 내어 읽기". { words, n } 또는 { groups: [묶음…], per }.
    - bonus: 점검 뒤에 따로 내는 보너스 묶음(점수에 넣지 않는다).
+            bonus: true 는 다른 뜻이다 → 그날 문제를 다 푼 뒤 "보너스 10문제"(선택)를 켠다. 맨 위(id 옆)에 적으면 한 달 전체, 과목이나 날에 적으면 거기만.
+            12월에는 켜지 않는다.
    - L: 그날 영어 놀이터(카드놀이)에 나오는 글자.
    3판(12/13 배포): 12/14 부터의 날에만 새 유형을 넣었다. 그 앞의 날, 복습일, 12/30 점검 묶음은 그대로다.
    근거: 11/13 글자 탐험(소리 13/26, 모르는 소리 e f h i k l m n o q r w y, 짧은 단어 2/10),
@@ -28,7 +30,8 @@
 window.PLAN = (function () {
   "use strict";
   function ebs(no, letters, nth) { return { t: "EBS " + no + "강 「" + letters + "」", m: "15분 · 강의목록 " + nth + " 번째", link: "EBS" }; }
-  var EBS1 = { t: "EBS 강의 한 편", m: "15분 · 지난번 다음 강의를 이어서 봐요", link: "EBS" };
+  /* next: true → 앱이 "다음 강의: N강"을 보여 주고 [봤어요] 로 진도를 적는다(날짜에 강의 번호를 박지 않는다) */
+  var EBS1 = { t: "EBS 강의 한 편", m: "15분 · 지난번 다음 강의를 이어서 봐요", link: "EBS", next: true };
   var A = ["cat", "hat", "bat", "map", "bag", "van", "can", "rat", "pan", "cap"];
   var E = ["bed", "pen", "hen", "ten", "red", "web", "leg", "net"];
   var I = ["pig", "pin", "six", "lip", "kid"];

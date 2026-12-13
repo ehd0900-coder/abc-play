@@ -3,6 +3,26 @@ window.CONTENT = (function () {
   "use strict";
   var EBS = "https://primary.ebs.co.kr/course/view?courseId=10029514";
   var CHANT = "http://www.ebse.co.kr/apps/online/view.do?course_id=ECLIP000001222";
+  /* EBS 「Touch! 초등 영어 – 파닉스」 강의 52편. 강좌 페이지 강의목록 순서 그대로다(2026-12-13 확인).
+     앱은 이 순서로 "다음 강의"를 알려 주고, 본 강의는 haeun-eng 의 ebs 에 적는다. EBS 쪽 기록은 읽지 못한다. */
+  var EBS_LIST = ["A, B", "C, D", "E, F", "G, H", "I, J", "K, L", "M, N", "O, P", "Q, R", "S, T", "U, V", "W, X", "Y, Z",
+    "알파벳 모음 복습하기", "헷갈리는 자음 (1) F,P", "헷갈리는 자음 (2) L,R", "헷갈리는 자음 (3) D,T", "헷갈리는 자음 (4) B,V",
+    "at,ap", "an,ag", "ad,ig", "it,ip", "id,in", "og,op", "ot,ob", "od,ub", "ug,ut", "un,up", "en,et", "ed,el", "eg,ck",
+    "st,sl", "sm,sn", "sp,sw", "sk,sc", "bl,cl", "fl,gl", "pl,br", "cr,dr", "gr,tr", "fr,pr", "ch,sh", "wh,th", "kn,es",
+    "ng,ft", "lk,lt", "mp,nd", "nk,nt", "ly,ed[d]", "ed[id],ed[t]", "까다로운 발음 (1)", "까다로운 발음 (2)"];
+  /* [EBS 열기] 가 쓰는 방법들. 어느 것이 태블릿에서 EBS 초등 앱을 여는지는 확인되지 않았다(앱이 받는 바로 가기 주소가 공개돼 있지 않다).
+     부모님 보기의 "EBS 열기 시험"에서 직접 눌러 보고 고른다. 첫 번째(web)가 기본이고, 안드로이드가 아닌 기기에서는 언제나 web 을 쓴다.
+     EBS_PKG: 구글 플레이의 EBS 초등 앱 패키지 이름(2026-12-13 확인).
+     intent 주소 문법: intent://주소#Intent;scheme=https;package=앱;S.browser_fallback_url=못 열 때 갈 주소;end */
+  var EBS_PKG = "kr.ebs.primary.player";
+  var EBS_OPEN = [
+    { id: "web", name: "웹 주소", desc: "지금까지 쓰던 방법입니다. 강좌 페이지 주소를 그대로 엽니다.", url: EBS },
+    { id: "intent", name: "강좌 주소를 EBS 앱에 넘기기", desc: "강좌 주소를 EBS 초등 앱으로 보냅니다. 앱이 못 받으면 사이트가 열립니다.",
+      url: "intent://primary.ebs.co.kr/course/view?courseId=10029514#Intent;scheme=https;package=" + EBS_PKG + ";S.browser_fallback_url=" + encodeURIComponent(EBS) + ";end" },
+    { id: "home", name: "EBS 앱 첫 화면 열기", desc: "강좌 주소 없이 앱만 엽니다. 못 열면 사이트가 열립니다.",
+      url: "intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package=" + EBS_PKG + ";S.browser_fallback_url=" + encodeURIComponent(EBS) + ";end" },
+    { id: "store", name: "플레이 스토어의 EBS 초등 화면", desc: "스토어에 있는 [열기] 단추로 앱을 엽니다. 한 번 더 눌러야 합니다.", url: "market://details?id=" + EBS_PKG }
+  ];
   var PIC = { a: ["apple", "🍎"], b: ["ball", "⚽"], c: ["cat", "🐱"], d: ["dog", "🐶"], e: ["egg", "🥚"], f: ["fish", "🐟"], g: ["goat", "🐐"], h: ["hat", "🎩"],
     i: ["insect", "🐞"], j: ["juice", "🧃"], k: ["kite", "🪁"], l: ["lion", "🦁"], m: ["milk", "🥛"], n: ["nut", "🥜"], o: ["octopus", "🐙"], p: ["pig", "🐷"], q: ["queen", "👸"], r: ["rabbit", "🐰"],
     s: ["sun", "☀️"], t: ["tiger", "🐯"], u: ["umbrella", "☂️"], v: ["van", "🚐"], w: ["web", "🕸️"], y: ["yo-yo", "🪀"], z: ["zebra", "🦓"] };
@@ -148,6 +168,31 @@ window.CONTENT = (function () {
     aloudName: "소리 내어 읽기", aloudStep: "부모님과 같이 · 그림 없이 단어를 읽어요.", aloudRule: "부모님께: 힌트 없이, 틀려도 고쳐 주지 않고 표시만 해요.",
     aloudDone: "{n}개 중에 {a}개 읽었어요!", aloudScore: "읽은 단어 {a} / {n}", aloudMiss: "다음에 다시 볼 단어:",
     bonusName: "보너스 생각 문제", bonusStep: "점검이 끝난 뒤에 · 점수에 넣지 않아요.", bonusDone: "보너스 {n}문제 중에 {a}개!", bonusScore: "보너스 {a} / {n}",
+    /* 방학 보너스: 그날 문제를 다 푼 뒤에 하고 싶으면 10문제 더. 계획 파일에 bonus: true 가 있을 때만 나온다.
+       하은이가 종류를 고른다. 처음 점수에는 넣지 않고 따로 적는다. 영어 words 를 비우면 그림 단어 전체에서 낸다. */
+    extraName: "보너스 10문제", extraStep: "하고 싶을 때만 · 처음 점수에 넣지 않아요.", extraPick: "어떤 보너스를 풀어 볼까?", extraHint: "하나를 골라요. 스티커를 하나 더 받아요.", extraNo: "오늘은 그만",
+    extra: {
+      math: [
+        { id: "think", name: "생각 문제", set: [{ type: "think", kinds: ["half", "double", "tens", "place", "blank"], odd: true, n: 10 }] },
+        { id: "vert", name: "세로식", set: [{ type: "vadd", n: 5 }, { type: "vsub", n: 5 }] },
+        { id: "mix", name: "섞어서", set: [{ type: "think", kinds: ["half", "double", "tens", "place", "blank"], odd: true, n: 4 }, { type: "vadd", n: 3 }, { type: "vsub", n: 3 }] }
+      ],
+      eng: [
+        { id: "build", name: "단어 만들기", set: [{ type: "build", kinds: ["first", "vowel", "last"], n: 10 }] },
+        { id: "swap", name: "글자 바꾸기", set: [{ type: "swap", n: 10 }] },
+        { id: "mix", name: "섞어서", set: [{ type: "build", kinds: ["first", "vowel", "last"], n: 5 }, { type: "swap", n: 5 }] }
+      ]
+    },
+    /* EBS 진도 체크 */
+    ebs: {
+      next: "다음 강의: {n}강 「{t}」", nextSub: "15분 · EBS 강의목록 {n}번째", open: "EBS 열기", seen: "봤어요", undo: "되돌리기",
+      seenToday: "오늘 {n}강을 봤어요 · 다음은 강의목록 {m}번째", line: "EBS 다음 강의: {n}강 {t}",
+      hard: "남은 4강(49~52)은 조금 어려워요. 나중에 봐도 돼요.", all: "EBS 강의 52편을 모두 봤어요!", allSub: "다시 보고 싶은 강의는 강의목록에서 골라요.",
+      askTitle: "EBS 강의", ask: "부모님께: EBS 「Touch! 초등 영어 – 파닉스」를 지금까지 몇 강까지 봤나요? 마지막으로 본 강의를 눌러 주세요.", askHint: "한 번만 묻습니다. 나중에 부모님 보기의 EBS 강의 표에서 고칠 수 있어요.", askNone: "아직 안 봤어요", askSkip: "건너뛰기",
+      table: "EBS 강의 표", tableHint: "부모님용 · 태블릿마다 따로 적힙니다. 다른 태블릿에서 본 강의는 여기서 맞춰 주세요.", before: "예전에 봄", cancel: "봤어요 취소", upto: "여기까지 봤어요",
+      test: "EBS 열기 시험", inapp: "카카오톡 같은 앱 안에서 열린 화면에서는 EBS 앱이 안 열릴 수 있어요. 크롬이나 삼성 인터넷에서 열어 주세요.",
+      card: "EBS 강의", upTo: "{n}강까지 봄", none: "기록 없음"
+    },
     /* 칭찬. 한 일을 짚는 말만 쓴다("똑똑해", "천재", "1등" 같은 말은 넣지 않는다). 한 판 안에서 같은 말은 한 번만 나온다.
        praiseGap: 칭찬과 칭찬 사이에 적어도 이만큼 문제를 둔다(다시 맞힘·절반은 2문제). */
     praiseGap: 4,
@@ -159,12 +204,14 @@ window.CONTENT = (function () {
       think: ["방법을 찾았네!", "어려운 걸 풀었어.", "생각하는 힘이 세졌어.", "스스로 길을 찾았구나.", "새로운 문제도 해냈어.", "천천히 따져 봤구나."],
       keep: ["차근차근 잘 가고 있어.", "한 문제씩 해내고 있어.", "끝까지 보고 골랐구나.", "서두르지 않고 풀었어.", "오늘도 꾸준히 하고 있네."],
       wrong: ["괜찮아, 다음에 또 나와.", "여기서 배우는 거야.", "틀려도 돼. 한 번 봐 두자.", "이건 다시 만나면 풀 수 있어."],
-      end: ["끝까지 했어요!", "오늘도 한 걸음!", "마지막 문제까지 풀었어요!", "오늘 할 일을 해냈어요!", "참 잘했어요!"]
+      end: ["끝까지 했어요!", "오늘도 한 걸음!", "마지막 문제까지 풀었어요!", "오늘 할 일을 해냈어요!", "참 잘했어요!"],
+      bonus: ["더 하고 싶었구나!", "스스로 골랐네!", "한 걸음 더 갔어요!", "하고 싶어서 한 공부예요!"],
+      ebs: ["강의 한 편을 끝까지 봤구나!", "오늘 강의도 챙겼네!", "한 편 더 나아갔어!", "잘 보고 왔구나!"]
     },
     words: { cat: "🐱", hat: "🎩", bat: "🦇", map: "🗺️", bag: "👜", van: "🚐", can: "🥫", rat: "🐀", pan: "🍳", cap: "🧢",
       bed: "🛏️", pen: "🖊️", hen: "🐔", ten: "🔟", red: "🔴", web: "🕸️", leg: "🦵", net: "🥅",
       pig: "🐷", pin: "📌", six: "6️⃣", lip: "👄", kid: "🧒",
       dog: "🐶", fox: "🦊", box: "📦", hot: "🔥", pot: "🍲", mop: "🧹", sun: "☀️", bus: "🚌", cup: "☕", bug: "🐛", nut: "🥜", tub: "🛁" }
   };
-  return { EBS: EBS, CHANT: CHANT, PIC: PIC, DAYS: DAYS, UP: UP, LOW: LOW, ML: ML, MR: MR, DICT: DICT, FIRST: FIRST, REVIEW: REVIEW, CVC: CVC, SIGHT: SIGHT, STEPS: STEPS, NUM: NUM, QZ: QZ };
+  return { EBS: EBS, EBS_LIST: EBS_LIST, EBS_OPEN: EBS_OPEN, EBS_PKG: EBS_PKG, CHANT: CHANT, PIC: PIC, DAYS: DAYS, UP: UP, LOW: LOW, ML: ML, MR: MR, DICT: DICT, FIRST: FIRST, REVIEW: REVIEW, CVC: CVC, SIGHT: SIGHT, STEPS: STEPS, NUM: NUM, QZ: QZ };
 })();
